@@ -487,6 +487,56 @@ describe('logging', () => {
       }
     })
 
+    it('retains late records when both recovery writes run out of space', async () => {
+      const file = path.join(tmpDir, 'skserver-raw_2024-01-15T12.log')
+      const content = '1700000000000;N;$GPGLL,4916.45,N\n'
+      const late = '1700000000001;N;$GPGLL,4916.46,N\n'
+      fs.writeFileSync(file, content)
+      const writer = await fs.promises.open(file, 'a')
+      const realUnlink = fs.promises.unlink
+      const realAppend = fs.promises.appendFile
+      const realWrite = fs.promises.writeFile
+      let lateWritten = false
+      fs.promises.unlink = ((p: fs.PathLike) => {
+        if (!lateWritten && String(p).includes(`${path.sep}.compress-`)) {
+          lateWritten = true
+          return writer.write(late).then(() => realUnlink(p))
+        }
+        return realUnlink(p)
+      }) as typeof fs.promises.unlink
+      const full = () =>
+        Promise.reject(
+          Object.assign(new Error('disk full'), { code: 'ENOSPC' })
+        )
+      fs.promises.appendFile = full as typeof fs.promises.appendFile
+      fs.promises.writeFile = full as typeof fs.promises.writeFile
+      try {
+        await compressLogFile(file).catch(() => undefined)
+        await writer.close()
+        const records: string[] = []
+        function collect(dir: string) {
+          for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+            const name = path.join(dir, entry.name)
+            if (entry.isDirectory()) collect(name)
+            else
+              records.push(
+                entry.name.endsWith('.gz')
+                  ? gunzipSync(fs.readFileSync(name)).toString()
+                  : fs.readFileSync(name, 'utf8')
+              )
+          }
+        }
+        collect(tmpDir)
+        expect(lateWritten).to.equal(true)
+        expect(records.join('')).to.include(late)
+      } finally {
+        fs.promises.unlink = realUnlink
+        fs.promises.appendFile = realAppend
+        fs.promises.writeFile = realWrite
+        await writer.close()
+      }
+    })
+
     it('leaves no archive behind when the source cannot be read and none existed', async function () {
       if (process.getuid?.() === 0) {
         this.skip()
