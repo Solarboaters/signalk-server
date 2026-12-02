@@ -125,7 +125,7 @@ In the `stop()` method each subcription in the `unsubscribes` array is _unsubscr
 
 ### Ending a single subscription
 
-`subscribe()` returns a function that ends that subscription alone, for a plugin that changes what it listens to while it runs. The subscription is also in `unsubscribes`, so `stop()` still ends everything:
+`subscribe()` returns a function that ends that subscription alone, for a plugin that changes what it listens to while it runs:
 
 ```javascript
 const endDepth = app.subscriptionmanager.subscribe(

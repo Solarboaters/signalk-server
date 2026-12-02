@@ -101,11 +101,11 @@ describe('Subscription ids', () => {
     return ws
   }
 
-  it('are listed in the hello capabilities', async () => {
+  it('do not introduce a new hello capabilities field', async () => {
     const ws = connect('none')
     const hello = JSON.parse(await ws.nthMessage(1))
 
-    expect(hello.capabilities).to.include('subscriptionIds')
+    expect(hello).not.to.have.property('capabilities')
     ws.close()
   })
 
