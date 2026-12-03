@@ -738,10 +738,10 @@ export class CourseApi {
           return
         }
         try {
+          await this.saveSettings(true)
           if (!this.isAPICmdSource()) {
             this.clearDestination(true)
           }
-          await this.saveSettings(true)
           res.status(200).json(Responses.ok)
         } catch {
           res.status(400).json(Responses.invalid)
