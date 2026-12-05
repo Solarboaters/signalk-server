@@ -1,0 +1,1 @@
+Screenshots for SignalK/signalk-server issue #2980. These render the real HistoryProviderSettings component, Zustand store and project CSS with simulated provider snapshots in Chromium. They are not a live history database test.
